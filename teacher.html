@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>담임 대시보드 - 광영여고 아침자습</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { font-family: 'Noto Sans KR', sans-serif; }
+        .gradient-bg {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        }
+        .card-shadow {
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        .table-row:hover {
+            background-color: #f8fafc;
+        }
+        .rank-gold { background: linear-gradient(135deg, #f7dc6f, #f4d03f); }
+        .rank-silver { background: linear-gradient(135deg, #d5d8dc, #aeb6bf); }
+        .rank-bronze { background: linear-gradient(135deg, #e59866, #d68910); }
+    </style>
+</head>
+<body class="min-h-screen gradient-bg">
+    <!-- 비밀번호 잠금 화면 -->
+    <div id="lockScreen" class="container mx-auto px-4 py-8 max-w-md">
+        <div class="text-center text-white mb-8">
+            <h1 class="text-2xl font-bold">🔒 담임 대시보드</h1>
+            <p class="text-white/80 mt-1">비밀번호를 입력해주세요</p>
+        </div>
+        
+        <div class="bg-white rounded-3xl card-shadow p-6">
+            <div class="text-center mb-6">
+                <i class="fas fa-lock text-5xl text-indigo-400 mb-4"></i>
+                <p class="text-gray-600">담임선생님 전용 페이지입니다</p>
+            </div>
+            
+            <input type="text" id="passwordInput" 
+                   class="w-full px-5 py-4 text-xl text-center border-2 border-gray-200 rounded-2xl mb-4 focus:border-indigo-500 focus:outline-none"
+                   placeholder="비밀번호 입력"
+                   onkeypress="if(event.key === 'Enter') checkPassword()">
+            
+            <button onclick="checkPassword()" 
+                    class="w-full py-4 bg-indigo-600 text-white rounded-2xl font-semibold hover:bg-indigo-700 transition">
+                <i class="fas fa-unlock mr-2"></i>입장하기
+            </button>
+            
+            <p id="passwordError" class="hidden text-red-500 text-center mt-4">
+                비밀번호가 틀렸습니다.
+            </p>
+        </div>
+        
+        <div class="text-center mt-6">
+            <a href="index.html" class="text-white/70 hover:text-white">
+                <i class="fas fa-arrow-left mr-2"></i>메인으로 돌아가기
+            </a>
+        </div>
+    </div>
+
+    <!-- 메인 컨텐츠 (잠금 해제 후 표시) -->
+    <div id="mainContent" class="hidden container mx-auto px-4 py-8 max-w-4xl">
+        <!-- 헤더 -->
+        <header class="text-center text-white mb-6">
+            <a href="index.html" class="inline-flex items-center text-white/80 hover:text-white mb-4">
+                <i class="fas fa-arrow-left mr-2"></i>메인으로
+            </a>
+            <h1 class="text-2xl font-bold">👩‍🏫 담임 대시보드</h1>
+            <p class="text-white/80 mt-1">반별 아침자습 현황 조회</p>
+        </header>
+
+        <!-- 반 선택 -->
+        <div class="bg-white rounded-3xl card-shadow p-6 mb-6">
+            <label class="block text-gray-600 font-medium mb-3">
+                <i class="fas fa-users mr-2"></i>반 선택
+            </label>
+            <div class="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                <button onclick="selectClass(1)" class="class-btn py-3 rounded-xl font-semibold border-2 border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 transition" data-class="1">1반</button>
+                <button onclick="selectClass(2)" class="class-btn py-3 rounded-xl font-semibold border-2 border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 transition" data-class="2">2반</button>
+                <button onclick="selectClass(3)" class="class-btn py-3 rounded-xl font-semibold border-2 border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 transition" data-class="3">3반</button>
+                <button onclick="selectClass(4)" class="class-btn py-3 rounded-xl font-semibold border-2 border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 transition" data-class="4">4반</button>
+                <button onclick="selectClass(5)" class="class-btn py-3 rounded-xl font-semibold border-2 border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 transition" data-class="5">5반</button>
+                <button onclick="selectClass(6)" class="class-btn py-3 rounded-xl font-semibold border-2 border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 transition" data-class="6">6반</button>
+                <button onclick="selectClass(7)" class="class-btn py-3 rounded-xl font-semibold border-2 border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 transition" data-class="7">7반</button>
+                <button onclick="selectClass(8)" class="class-btn py-3 rounded-xl font-semibold border-2 border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 transition" data-class="8">8반</button>
+                <button onclick="selectClass(9)" class="class-btn py-3 rounded-xl font-semibold border-2 border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 transition" data-class="9">9반</button>
+                <button onclick="selectClass(10)" class="class-btn py-3 rounded-xl font-semibold border-2 border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 transition" data-class="10">10반</button>
+                <button onclick="selectClass(11)" class="class-btn py-3 rounded-xl font-semibold border-2 border-gray-200 hover:border-indigo-500 hover:bg-indigo-50 transition" data-class="11">11반</button>
+                <button onclick="loadAllRanking()" class="py-3 rounded-xl font-semibold bg-purple-100 text-purple-700 border-2 border-purple-300 hover:bg-purple-200 transition col-span-1">
+                    <i class="fas fa-trophy"></i> 전체
+                </button>
+            </div>
+        </div>
+
+        <!-- 로딩 -->
+        <div id="loading" class="hidden text-center py-12">
+            <i class="fas fa-spinner fa-spin text-4xl text-white mb-4"></i>
+            <p class="text-white">데이터를 불러오는 중...</p>
+        </div>
+
+        <!-- 반별 결과 -->
+        <div id="classResult" class="hidden">
+            <!-- 반 요약 -->
+            <div class="bg-white rounded-3xl card-shadow p-6 mb-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">
+                        <span id="classTitle">2학년 1반</span>
+                    </h2>
+                    <span id="studentCount" class="px-4 py-2 bg-indigo-100 text-indigo-700 rounded-full font-semibold">
+                        0명
+                    </span>
+                </div>
+
+                <!-- 통계 카드 -->
+                <div class="grid grid-cols-3 gap-4 mb-6">
+                    <div class="text-center p-4 bg-gradient-to-br from-green-50 to-green-100 rounded-2xl">
+                        <i class="fas fa-clock text-2xl text-green-600 mb-2"></i>
+                        <p id="classTotalTime" class="text-2xl font-bold text-gray-800">0</p>
+                        <p class="text-gray-500 text-sm">반 총 누적시간</p>
+                    </div>
+                    <div class="text-center p-4 bg-gradient-to-br from-blue-50 to-blue-100 rounded-2xl">
+                        <i class="fas fa-user-clock text-2xl text-blue-600 mb-2"></i>
+                        <p id="classAvgTime" class="text-2xl font-bold text-gray-800">0</p>
+                        <p class="text-gray-500 text-sm">1인 평균시간</p>
+                    </div>
+                    <div class="text-center p-4 bg-gradient-to-br from-purple-50 to-purple-100 rounded-2xl">
+                        <i class="fas fa-medal text-2xl text-purple-600 mb-2"></i>
+                        <p id="classMaxTime" class="text-2xl font-bold text-gray-800">0</p>
+                        <p class="text-gray-500 text-sm">최고 기록</p>
+                    </div>
+                </div>
+
+                <!-- 차트 -->
+                <div style="height: 250px;">
+                    <canvas id="classChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 학생 목록 -->
+            <div class="bg-white rounded-3xl card-shadow p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-gray-800">
+                        <i class="fas fa-list-ol mr-2 text-indigo-600"></i>학생별 누적 시간
+                    </h3>
+                    <button onclick="exportToCSV()" class="text-sm text-indigo-600 hover:underline">
+                        <i class="fas fa-download mr-1"></i>CSV 다운로드
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b-2 border-gray-200">
+                                <th class="py-3 px-2 text-left text-gray-600">순위</th>
+                                <th class="py-3 px-2 text-left text-gray-600">번호</th>
+                                <th class="py-3 px-2 text-left text-gray-600">이름</th>
+                                <th class="py-3 px-2 text-right text-gray-600">누적시간</th>
+                                <th class="py-3 px-2 text-right text-gray-600">시간/분</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentTable">
+                            <!-- 학생 데이터가 여기에 추가됨 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 전체 랭킹 -->
+        <div id="rankingResult" class="hidden">
+            <div class="bg-white rounded-3xl card-shadow p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">
+                    <i class="fas fa-trophy text-yellow-500 mr-2"></i>2학년 전체 랭킹 TOP 20
+                </h2>
+
+                <div id="rankingList" class="space-y-3">
+                    <!-- 랭킹 데이터가 여기에 추가됨 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 에러 -->
+        <div id="errorBox" class="hidden bg-white rounded-3xl card-shadow p-8 text-center">
+            <i class="fas fa-exclamation-circle text-5xl text-red-400 mb-4"></i>
+            <p id="errorMessage" class="text-gray-600"></p>
+        </div>
+
+        <!-- 푸터 -->
+        <footer class="text-center text-white/60 text-sm mt-8">
+            <p>© 2026 광영여자고등학교 2학년부</p>
+        </footer>
+    </div>
+
+    <script>
+        // ============ 비밀번호 설정 ============
+        const TEACHER_PASSWORD = '2학년부';  // ⬅️ 여기서 비밀번호 변경 가능!
+        
+        // 이미 인증된 경우 바로 메인 표시
+        if (sessionStorage.getItem('teacherAuth') === 'true') {
+            document.getElementById('lockScreen').classList.add('hidden');
+            document.getElementById('mainContent').classList.remove('hidden');
+        }
+        
+        function checkPassword() {
+            const input = document.getElementById('passwordInput').value;
+            const errorMsg = document.getElementById('passwordError');
+            
+            if (input === TEACHER_PASSWORD) {
+                // 인증 성공 - 세션 저장 (브라우저 닫으면 초기화)
+                sessionStorage.setItem('teacherAuth', 'true');
+                document.getElementById('lockScreen').classList.add('hidden');
+                document.getElementById('mainContent').classList.remove('hidden');
+            } else {
+                // 인증 실패
+                errorMsg.classList.remove('hidden');
+                document.getElementById('passwordInput').value = '';
+                document.getElementById('passwordInput').focus();
+            }
+        }
+    </script>
+
+    <script>
+        // API URL 고정 (학생들이 바로 사용 가능)
+const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbx4jFo4tN49DxpNSnpIwxD9VNGqxI_3UKNWAGOgoQ4sDgQnYstvS-GR5bgaiVwmU4NSqg/exec';
+let API_URL = localStorage.getItem('morningStudyApiUrl') || DEFAULT_API_URL;
+        let classChart = null;
+        let currentClassData = null;
+
+        async function selectClass(classNum) {
+            // 버튼 스타일 업데이트
+            document.querySelectorAll('.class-btn').forEach(btn => {
+                btn.classList.remove('border-indigo-500', 'bg-indigo-500', 'text-white');
+                btn.classList.add('border-gray-200');
+            });
+            const selectedBtn = document.querySelector(`.class-btn[data-class="${classNum}"]`);
+            if (selectedBtn) {
+                selectedBtn.classList.remove('border-gray-200');
+                selectedBtn.classList.add('border-indigo-500', 'bg-indigo-500', 'text-white');
+            }
+
+            await loadClassData(classNum);
+        }
+
+        async function loadClassData(classNum) {
+            if (!API_URL) {
+                showError('API 설정이 필요합니다. 메인 화면에서 설정해주세요.');
+                return;
+            }
+
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('classResult').classList.add('hidden');
+            document.getElementById('rankingResult').classList.add('hidden');
+            document.getElementById('errorBox').classList.add('hidden');
+
+            try {
+                const url = new URL(API_URL);
+                url.searchParams.append('action', 'getClassRecords');
+                url.searchParams.append('classNum', classNum);
+                
+                const response = await fetch(url);
+                const result = await response.json();
+
+                document.getElementById('loading').classList.add('hidden');
+
+                if (result.success) {
+                    displayClassData(result.data);
+                } else {
+                    showError(result.error || '데이터를 불러올 수 없습니다.');
+                }
+            } catch (error) {
+                document.getElementById('loading').classList.add('hidden');
+                showError('서버와 연결할 수 없습니다.');
+            }
+        }
+
+        function displayClassData(data) {
+            currentClassData = data;
+            document.getElementById('classResult').classList.remove('hidden');
+
+            // 제목
+            document.getElementById('classTitle').textContent = `2학년 ${data.classNum}반`;
+            document.getElementById('studentCount').textContent = `${data.totalStudents}명`;
+
+            // 통계 계산
+            const totalMinutes = data.students.reduce((sum, s) => sum + s.totalMinutes, 0);
+            const avgMinutes = data.totalStudents > 0 ? Math.round(totalMinutes / data.totalStudents) : 0;
+            const maxMinutes = Math.max(...data.students.map(s => s.totalMinutes), 0);
+
+            document.getElementById('classTotalTime').textContent = `${Math.floor(totalMinutes / 60)}시간 ${totalMinutes % 60}분`;
+            document.getElementById('classAvgTime').textContent = `${Math.floor(avgMinutes / 60)}시간 ${avgMinutes % 60}분`;
+            document.getElementById('classMaxTime').textContent = `${Math.floor(maxMinutes / 60)}시간 ${maxMinutes % 60}분`;
+
+            // 시간순 정렬
+            const sortedStudents = [...data.students].sort((a, b) => b.totalMinutes - a.totalMinutes);
+
+            // 테이블
+            const tbody = document.getElementById('studentTable');
+            tbody.innerHTML = sortedStudents.map((student, index) => {
+                let rankClass = '';
+                let rankIcon = index + 1;
+                if (index === 0 && student.totalMinutes > 0) { rankClass = 'rank-gold'; rankIcon = '🥇'; }
+                else if (index === 1 && student.totalMinutes > 0) { rankClass = 'rank-silver'; rankIcon = '🥈'; }
+                else if (index === 2 && student.totalMinutes > 0) { rankClass = 'rank-bronze'; rankIcon = '🥉'; }
+
+                return `
+                    <tr class="table-row border-b border-gray-100">
+                        <td class="py-3 px-2">
+                            <span class="${rankClass} inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold">
+                                ${rankIcon}
+                            </span>
+                        </td>
+                        <td class="py-3 px-2 text-gray-600">${student.number}번</td>
+                        <td class="py-3 px-2 font-semibold">${student.name}</td>
+                        <td class="py-3 px-2 text-right font-bold text-indigo-600">${student.totalMinutes}분</td>
+                        <td class="py-3 px-2 text-right text-gray-500">${student.totalHours}h ${student.remainingMinutes}m</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // 차트
+            drawClassChart(sortedStudents);
+        }
+
+        function drawClassChart(students) {
+            const ctx = document.getElementById('classChart').getContext('2d');
+            
+            const labels = students.map(s => `${s.number}번`);
+            const dataValues = students.map(s => s.totalMinutes);
+
+            if (classChart) {
+                classChart.destroy();
+            }
+
+            classChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '누적 시간 (분)',
+                        data: dataValues,
+                        backgroundColor: dataValues.map((v, i) => {
+                            if (i === 0) return 'rgba(247, 220, 111, 0.8)';
+                            if (i === 1) return 'rgba(213, 216, 220, 0.8)';
+                            if (i === 2) return 'rgba(229, 152, 102, 0.8)';
+                            return 'rgba(102, 126, 234, 0.7)';
+                        }),
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: value => value + '분'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        async function loadAllRanking() {
+            if (!API_URL) {
+                showError('API 설정이 필요합니다.');
+                return;
+            }
+
+            // 버튼 스타일 초기화
+            document.querySelectorAll('.class-btn').forEach(btn => {
+                btn.classList.remove('border-indigo-500', 'bg-indigo-500', 'text-white');
+                btn.classList.add('border-gray-200');
+            });
+
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('classResult').classList.add('hidden');
+            document.getElementById('rankingResult').classList.add('hidden');
+            document.getElementById('errorBox').classList.add('hidden');
+
+            try {
+                const url = new URL(API_URL);
+                url.searchParams.append('action', 'getAllRecords');
+                
+                const response = await fetch(url);
+                const result = await response.json();
+
+                document.getElementById('loading').classList.add('hidden');
+
+                if (result.success) {
+                    displayRanking(result.data);
+                } else {
+                    showError(result.error || '데이터를 불러올 수 없습니다.');
+                }
+            } catch (error) {
+                document.getElementById('loading').classList.add('hidden');
+                showError('서버와 연결할 수 없습니다.');
+            }
+        }
+
+        function displayRanking(data) {
+            document.getElementById('rankingResult').classList.remove('hidden');
+
+            // 시간순 정렬 후 상위 20명
+            const sorted = [...data].sort((a, b) => b.totalMinutes - a.totalMinutes).slice(0, 20);
+
+            const rankingList = document.getElementById('rankingList');
+            rankingList.innerHTML = sorted.map((student, index) => {
+                let bgClass = 'bg-gray-50';
+                let rankDisplay = index + 1;
+                
+                if (index === 0) { bgClass = 'bg-gradient-to-r from-yellow-100 to-yellow-50'; rankDisplay = '🥇'; }
+                else if (index === 1) { bgClass = 'bg-gradient-to-r from-gray-200 to-gray-100'; rankDisplay = '🥈'; }
+                else if (index === 2) { bgClass = 'bg-gradient-to-r from-orange-100 to-orange-50'; rankDisplay = '🥉'; }
+
+                return `
+                    <div class="flex items-center justify-between p-4 ${bgClass} rounded-xl">
+                        <div class="flex items-center gap-4">
+                            <span class="text-2xl font-bold w-10 text-center">${rankDisplay}</span>
+                            <div>
+                                <p class="font-bold text-gray-800">${student.name}</p>
+                                <p class="text-sm text-gray-500">${student.classNum}반 ${student.number}번</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-xl font-bold text-indigo-600">${student.totalMinutes}분</p>
+                            <p class="text-sm text-gray-500">${Math.floor(student.totalMinutes / 60)}시간 ${student.totalMinutes % 60}분</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function exportToCSV() {
+            if (!currentClassData) return;
+
+            const headers = ['순위', '학번', '이름', '반', '번호', '누적시간(분)', '시간', '분'];
+            const sorted = [...currentClassData.students].sort((a, b) => b.totalMinutes - a.totalMinutes);
+            
+            const rows = sorted.map((s, i) => [
+                i + 1,
+                s.studentId,
+                s.name,
+                currentClassData.classNum,
+                s.number,
+                s.totalMinutes,
+                s.totalHours,
+                s.remainingMinutes
+            ]);
+
+            const csvContent = [headers, ...rows]
+                .map(row => row.join(','))
+                .join('\n');
+
+            const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `2학년_${currentClassData.classNum}반_아침자습기록.csv`;
+            link.click();
+        }
+
+        function showError(message) {
+            document.getElementById('errorBox').classList.remove('hidden');
+            document.getElementById('errorMessage').textContent = message;
+        }
+    </script>
+</body>
+</html>

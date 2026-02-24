@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>내 기록 보기 - 광영여고 아침자습</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * { font-family: 'Noto Sans KR', sans-serif; }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-shadow {
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+        .input-focus:focus {
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.3);
+        }
+    </style>
+</head>
+<body class="min-h-screen gradient-bg">
+    <div class="container mx-auto px-4 py-8 max-w-lg">
+        <!-- 헤더 -->
+        <header class="text-center text-white mb-6">
+            <a href="index.html" class="inline-flex items-center text-white/80 hover:text-white mb-4">
+                <i class="fas fa-arrow-left mr-2"></i>메인으로
+            </a>
+            <h1 class="text-2xl font-bold">📊 내 자습 기록</h1>
+            <p class="text-white/80 mt-1">1학기 아침자습 누적 현황</p>
+        </header>
+
+        <!-- 학번 입력 -->
+        <div class="bg-white rounded-3xl card-shadow p-6 mb-6">
+            <label class="block text-gray-600 font-medium mb-2">
+                <i class="fas fa-search mr-2"></i>학번으로 조회
+            </label>
+            <div class="space-y-3">
+                <input type="text" id="studentId" 
+                       class="w-full px-5 py-4 text-xl text-center border-2 border-gray-200 rounded-2xl input-focus transition font-bold tracking-widest"
+                       placeholder="20101"
+                       maxlength="5"
+                       inputmode="numeric">
+                <button onclick="loadRecords()" 
+                        class="w-full py-4 bg-indigo-600 text-white rounded-2xl font-semibold hover:bg-indigo-700 transition">
+                    <i class="fas fa-search mr-2"></i>조회하기
+                </button>
+            </div>
+        </div>
+
+        <!-- 로딩 -->
+        <div id="loading" class="hidden text-center py-12">
+            <i class="fas fa-spinner fa-spin text-4xl text-white mb-4"></i>
+            <p class="text-white">기록을 불러오는 중...</p>
+        </div>
+
+        <!-- 결과 영역 -->
+        <div id="resultArea" class="hidden">
+            <!-- 학생 정보 -->
+            <div class="bg-white rounded-3xl card-shadow p-6 mb-6">
+                <div class="flex items-center gap-4 mb-6">
+                    <div class="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user-graduate text-2xl text-indigo-600"></i>
+                    </div>
+                    <div>
+                        <h2 id="studentName" class="text-2xl font-bold text-gray-800"></h2>
+                        <p id="studentInfo" class="text-gray-500"></p>
+                    </div>
+                </div>
+
+                <!-- 누적 시간 -->
+                <div class="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-2xl p-6 text-white text-center mb-6">
+                    <p class="text-white/80 text-sm mb-1">1학기 총 누적 시간</p>
+                    <div class="flex items-baseline justify-center gap-2">
+                        <span id="totalHours" class="text-5xl font-bold">0</span>
+                        <span class="text-xl">시간</span>
+                        <span id="totalMinutes" class="text-3xl font-bold">0</span>
+                        <span class="text-lg">분</span>
+                    </div>
+                    <p id="totalMinutesOnly" class="text-white/70 text-sm mt-2"></p>
+                </div>
+
+                <!-- 통계 카드 -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="stat-card rounded-2xl p-4 text-center">
+                        <i class="fas fa-calendar-check text-2xl text-green-600 mb-2"></i>
+                        <p id="attendCount" class="text-3xl font-bold text-gray-800">0</p>
+                        <p class="text-gray-500 text-sm">출석 일수</p>
+                    </div>
+                    <div class="stat-card rounded-2xl p-4 text-center">
+                        <i class="fas fa-clock text-2xl text-blue-600 mb-2"></i>
+                        <p id="avgMinutes" class="text-3xl font-bold text-gray-800">0</p>
+                        <p class="text-gray-500 text-sm">일 평균 (분)</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 차트 -->
+            <div class="bg-white rounded-3xl card-shadow p-6 mb-6">
+                <h3 class="font-bold text-gray-800 mb-4">
+                    <i class="fas fa-chart-bar mr-2 text-indigo-600"></i>최근 공부 시간
+                </h3>
+                <div style="height: 200px;">
+                    <canvas id="studyChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 일별 기록 -->
+            <div class="bg-white rounded-3xl card-shadow p-6">
+                <h3 class="font-bold text-gray-800 mb-4">
+                    <i class="fas fa-list mr-2 text-indigo-600"></i>일별 기록
+                </h3>
+                <div id="recordList" class="space-y-3 max-h-80 overflow-y-auto">
+                    <!-- 기록이 여기에 추가됨 -->
+                </div>
+                <p id="noRecords" class="hidden text-center text-gray-400 py-8">
+                    아직 기록이 없습니다.
+                </p>
+            </div>
+        </div>
+
+        <!-- 에러 메시지 -->
+        <div id="errorBox" class="hidden bg-white rounded-3xl card-shadow p-8 text-center">
+            <i class="fas fa-exclamation-circle text-5xl text-red-400 mb-4"></i>
+            <p id="errorMessage" class="text-gray-600"></p>
+        </div>
+
+        <!-- 푸터 -->
+        <footer class="text-center text-white/60 text-sm mt-8">
+            <p>© 2026 광영여자고등학교 2학년부</p>
+        </footer>
+    </div>
+
+    <script>
+        // API URL 고정 (학생들이 바로 사용 가능)
+const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbx4jFo4tN49DxpNSnpIwxD9VNGqxI_3UKNWAGOgoQ4sDgQnYstvS-GR5bgaiVwmU4NSqg/exec';
+let API_URL = localStorage.getItem('morningStudyApiUrl') || DEFAULT_API_URL;
+        let studyChart = null;
+
+        // 학번 입력시 엔터키 처리
+        document.getElementById('studentId').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                loadRecords();
+            }
+        });
+
+        // URL 파라미터로 학번이 전달된 경우 자동 조회
+        const urlParams = new URLSearchParams(window.location.search);
+        const studentIdParam = urlParams.get('id');
+        if (studentIdParam) {
+            document.getElementById('studentId').value = studentIdParam;
+            loadRecords();
+        }
+
+        async function loadRecords() {
+            const studentId = document.getElementById('studentId').value.trim();
+            
+            if (!studentId || studentId.length !== 5) {
+                alert('5자리 학번을 입력해주세요.');
+                return;
+            }
+
+            if (!API_URL) {
+                showError('API 설정이 필요합니다. 메인 화면에서 설정해주세요.');
+                return;
+            }
+
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('resultArea').classList.add('hidden');
+            document.getElementById('errorBox').classList.add('hidden');
+
+            try {
+                const url = new URL(API_URL);
+                url.searchParams.append('action', 'getStudentRecords');
+                url.searchParams.append('studentId', studentId);
+                
+                const response = await fetch(url);
+                const result = await response.json();
+
+                document.getElementById('loading').classList.add('hidden');
+
+                if (result.success) {
+                    displayRecords(result.data);
+                } else {
+                    showError(result.error || '기록을 불러올 수 없습니다.');
+                }
+            } catch (error) {
+                document.getElementById('loading').classList.add('hidden');
+                showError('서버와 연결할 수 없습니다. 인터넷 연결을 확인해주세요.');
+            }
+        }
+
+        function displayRecords(data) {
+            document.getElementById('resultArea').classList.remove('hidden');
+
+            // 학생 정보
+            document.getElementById('studentName').textContent = data.name;
+            document.getElementById('studentInfo').textContent = `2학년 ${data.classNum}반 ${data.number}번 (${data.studentId})`;
+
+            // 누적 시간
+            document.getElementById('totalHours').textContent = data.totalHours;
+            document.getElementById('totalMinutes').textContent = data.remainingMinutes;
+            document.getElementById('totalMinutesOnly').textContent = `(총 ${data.totalMinutes}분)`;
+
+            // 통계
+            document.getElementById('attendCount').textContent = data.recordCount;
+            const avgMin = data.recordCount > 0 ? Math.round(data.totalMinutes / data.recordCount) : 0;
+            document.getElementById('avgMinutes').textContent = avgMin;
+
+            // 일별 기록 리스트
+            const recordList = document.getElementById('recordList');
+            const noRecords = document.getElementById('noRecords');
+            
+            if (data.dailyRecords.length === 0) {
+                recordList.classList.add('hidden');
+                noRecords.classList.remove('hidden');
+            } else {
+                recordList.classList.remove('hidden');
+                noRecords.classList.add('hidden');
+                
+                recordList.innerHTML = data.dailyRecords.map(record => `
+                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
+                        <div>
+                            <p class="font-semibold text-gray-800">${formatDate(record.date)}</p>
+                            <p class="text-sm text-gray-500">${record.checkIn} ~ ${record.checkOut}</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="inline-block px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full font-bold">
+                                ${record.studyMinutes}분
+                            </span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // 차트 그리기
+            drawChart(data.dailyRecords);
+        }
+
+        function drawChart(records) {
+            const ctx = document.getElementById('studyChart').getContext('2d');
+            
+            // 최근 14일 데이터만
+            const recentRecords = records.slice(0, 14).reverse();
+            
+            const labels = recentRecords.map(r => formatDateShort(r.date));
+            const dataValues = recentRecords.map(r => r.studyMinutes);
+
+            if (studyChart) {
+                studyChart.destroy();
+            }
+
+            studyChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '공부 시간 (분)',
+                        data: dataValues,
+                        backgroundColor: 'rgba(102, 126, 234, 0.7)',
+                        borderColor: 'rgba(102, 126, 234, 1)',
+                        borderWidth: 1,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: value => value + '분'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function showError(message) {
+            document.getElementById('errorBox').classList.remove('hidden');
+            document.getElementById('errorMessage').textContent = message;
+        }
+
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            const days = ['일', '월', '화', '수', '목', '금', '토'];
+            return `${date.getMonth() + 1}월 ${date.getDate()}일 (${days[date.getDay()]})`;
+        }
+
+        function formatDateShort(dateStr) {
+            const date = new Date(dateStr);
+            return `${date.getMonth() + 1}/${date.getDate()}`;
+        }
+    </script>
+</body>
+</html>
